@@ -1,0 +1,21 @@
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+**/vault.yml
+**/secrets.yml
+**/*secret*
+**/*password*
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa
+id_ed25519
+*.ppk
+
+# Local Ansible state
+ansible/inventory/hosts.ini
+ansible/*.retry
+*.log
+__pycache__/
