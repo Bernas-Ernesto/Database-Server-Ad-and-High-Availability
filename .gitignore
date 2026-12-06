@@ -19,3 +19,6 @@ ansible/inventory/hosts.ini
 ansible/*.retry
 *.log
 __pycache__/
+
+# Documentation
+docs/
