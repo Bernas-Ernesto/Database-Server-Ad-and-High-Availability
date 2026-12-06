@@ -1,0 +1,81 @@
+---
+- name: Require strong account secrets without displaying their values
+  ansible.builtin.assert:
+    that:
+      - mariadb_admin_password is match('^[A-Za-z0-9]{24,}$')
+      - mariadb_app_password is match('^[A-Za-z0-9]{24,}$')
+      - mariadb_backup_password is match('^[A-Za-z0-9]{24,}$')
+      - mariadb_sst_password is match('^[A-Za-z0-9]{24,}$')
+      - mariadb_monitor_password is match('^[A-Za-z0-9]{24,}$')
+      - "'REPLACE_WITH_RANDOM_SECRET' not in mariadb_admin_password"
+      - "'REPLACE_WITH_RANDOM_SECRET' not in mariadb_app_password"
+      - "'REPLACE_WITH_RANDOM_SECRET' not in mariadb_backup_password"
+      - "'REPLACE_WITH_RANDOM_SECRET' not in mariadb_sst_password"
+      - "'REPLACE_WITH_RANDOM_SECRET' not in mariadb_monitor_password"
+      - "[mariadb_admin_password, mariadb_app_password, mariadb_backup_password, mariadb_sst_password, mariadb_monitor_password] | unique | length == 5"
+    fail_msg: Set five unique, non-placeholder alphanumeric account passwords of at least 24 characters in the encrypted Vault file.
+  no_log: true
+
+- name: Create demonstration database
+  community.mysql.mysql_db:
+    name: ha_demo
+    state: present
+    login_unix_socket: /run/mysqld/mysqld.sock
+    login_user: root
+  no_log: true
+
+- name: Create database administration account
+  community.mysql.mysql_user:
+    name: "{{ mariadb_admin_username }}"
+    host: "{{ mariadb_admin_host }}"
+    password: "{{ mariadb_admin_password }}"
+    priv: '*.*:ALL PRIVILEGES'
+    state: present
+    login_unix_socket: /run/mysqld/mysqld.sock
+    login_user: root
+  no_log: true
+
+- name: Create least-privilege application account
+  community.mysql.mysql_user:
+    name: "{{ mariadb_app_username }}"
+    host: "{{ mariadb_app_host }}"
+    password: "{{ mariadb_app_password }}"
+    priv: 'ha_demo.*:SELECT,INSERT,UPDATE,DELETE'
+    state: present
+    login_unix_socket: /run/mysqld/mysqld.sock
+    login_user: root
+  no_log: true
+
+- name: Create backup account for mariadb-backup operations
+  community.mysql.mysql_user:
+    name: "{{ mariadb_backup_username }}"
+    host: "{{ mariadb_backup_host }}"
+    password: "{{ mariadb_backup_password }}"
+    priv: '*.*:RELOAD,PROCESS,LOCK TABLES,BINLOG MONITOR,REPLICA MONITOR'
+    state: present
+    login_unix_socket: /run/mysqld/mysqld.sock
+    login_user: root
+  no_log: true
+
+- name: Create Galera SST account for mariabackup transfers
+  community.mysql.mysql_user:
+    name: "{{ mariadb_sst_username }}"
+    host: '10.40.20.%'
+    password: "{{ mariadb_sst_password }}"
+    priv: '*.*:RELOAD,PROCESS,LOCK TABLES,BINLOG MONITOR,REPLICA MONITOR'
+    state: present
+    login_unix_socket: /run/mysqld/mysqld.sock
+    login_user: root
+  no_log: true
+
+- name: Create read-only monitoring account
+  community.mysql.mysql_user:
+    name: "{{ mariadb_monitor_username }}"
+    host: "{{ item }}"
+    password: "{{ mariadb_monitor_password }}"
+    priv: '*.*:PROCESS,REPLICATION CLIENT;performance_schema.*:SELECT;ha_demo.*:SELECT'
+    state: present
+    login_unix_socket: /run/mysqld/mysqld.sock
+    login_user: root
+  no_log: true
+  loop: "{{ mariadb_monitor_hosts }}"

@@ -1,0 +1,134 @@
+---
+- name: Inspect MariaDB data directory before changes
+  ansible.builtin.stat:
+    path: "{{ mariadb_data_dir }}"
+  register: mariadb_datadir_stat
+
+- name: Check whether this role previously prepared the host
+  ansible.builtin.stat:
+    path: "{{ mariadb_role_marker }}"
+  register: mariadb_role_marker_stat
+
+- name: Check the database host platform and requested release
+  ansible.builtin.assert:
+    that:
+      - ansible_os_family == 'Debian'
+      - (ansible_distribution == 'Debian' and ansible_distribution_major_version in ['11', '12', '13']) or (ansible_distribution == 'Ubuntu' and ansible_distribution_version in ['22.04', '24.04'])
+      - mariadb_server_version is match('^11\.8$')
+      - inventory_hostname in mariadb_galera_node_addresses
+    fail_msg: This role supports MariaDB 11.8 on Debian 11-13 or Ubuntu 22.04/24.04 only; confirm current repository support first.
+
+- name: Collect installed package facts before making changes
+  ansible.builtin.package_facts:
+    manager: auto
+
+- name: Refuse to alter an existing MariaDB installation without review
+  ansible.builtin.assert:
+    that:
+      - mariadb_role_marker_stat.stat.exists or mariadb_allow_existing_installation | bool or 'mariadb-server' not in ansible_facts.packages
+      - mariadb_role_marker_stat.stat.exists or mariadb_datadir_reviewed | bool or not mariadb_datadir_stat.stat.exists
+    fail_msg: Inspect and back up existing database data before opting in to changes.
+
+- name: Configure official MariaDB repository signing key
+  ansible.builtin.get_url:
+    url: https://mariadb.org/mariadb_release_signing_key.asc
+    dest: /usr/share/keyrings/mariadb-release-signing-key.asc
+    mode: '0644'
+
+- name: Configure official MariaDB 11.8 package repository
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/usr/share/keyrings/mariadb-release-signing-key.asc] https://deb.mariadb.org/{{ mariadb_server_version }}/{{ mariadb_repo_os }} {{ mariadb_repo_codename }} main"
+    filename: mariadb-{{ mariadb_server_version }}
+    state: present
+    update_cache: true
+
+- name: Install MariaDB, Galera, SST, and Ansible SQL dependencies
+  ansible.builtin.apt:
+    name: "{{ mariadb_package_names }}"
+    state: present
+    update_cache: true
+    policy_rc_d: 101
+
+- name: Verify Galera provider library exists
+  ansible.builtin.find:
+    paths:
+      - /usr/lib
+      - /usr/lib/galera
+      - /usr/lib/galera-4
+      - /usr/lib64
+      - /usr/lib64/galera
+      - /usr/lib64/galera-4
+    patterns: libgalera_smm.so
+    file_type: file
+    recurse: false
+    follow: true
+  register: mariadb_galera_provider_files
+
+- name: Require exactly one Galera provider library
+  ansible.builtin.assert:
+    that:
+      - mariadb_galera_provider_files.matched == 1
+    fail_msg: Check the galera-4 package and supported OS/release.
+
+- name: Record verified provider path
+  ansible.builtin.set_fact:
+    mariadb_wsrep_provider_path: "{{ mariadb_galera_provider_files.files[0].path }}"
+
+- name: Install Galera server configuration without restarting MariaDB
+  ansible.builtin.template:
+    src: server.cnf.j2
+    dest: "{{ mariadb_config_path }}"
+    owner: root
+    group: mysql
+    mode: '0640'
+    backup: true
+  no_log: true
+
+- name: Enable MariaDB at boot without starting or bootstrapping it
+  ansible.builtin.service:
+    name: "{{ mariadb_service_name }}"
+    enabled: "{{ mariadb_service_enabled }}"
+
+- name: Read installed package versions
+  ansible.builtin.package_facts:
+    manager: auto
+
+- name: Record installed MariaDB package version
+  ansible.builtin.set_fact:
+    mariadb_detected_package_versions:
+      server: "{{ ansible_facts.packages['mariadb-server'][0].version }}"
+      galera: "{{ ansible_facts.packages['galera-4'][0].version }}"
+      backup: "{{ ansible_facts.packages['mariadb-backup'][0].version }}"
+
+- name: Verify installed MariaDB release series
+  ansible.builtin.assert:
+    that:
+      - mariadb_detected_package_versions.server is search('(^|:)11\.8\.')
+    fail_msg: Installed MariaDB package is outside requested 11.8 series.
+
+- name: Verify identical MariaDB package versions across all database nodes
+  ansible.builtin.assert:
+    that:
+      - groups['database'] | map('extract', hostvars, 'mariadb_detected_package_versions') | unique | length == 1
+    fail_msg: Align MariaDB, Galera, and MariaDB Backup package versions across nodes before cluster startup.
+  run_once: true
+
+- name: Prepare restricted UFW rules when explicitly enabled
+  ansible.builtin.import_tasks: firewall.yml
+  when: mariadb_manage_ufw | bool
+
+- name: Create local facts directory for the role ownership marker
+  ansible.builtin.file:
+    path: "{{ mariadb_role_marker | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Mark this host as prepared by the MariaDB role
+  ansible.builtin.copy:
+    dest: "{{ mariadb_role_marker }}"
+    content: "{\"managed_by\":\"ansible-mariadb-role\",\"series\":\"{{ mariadb_server_version }}\"}\n"
+    owner: root
+    group: root
+    mode: '0644'

@@ -1,0 +1,50 @@
+---
+# MariaDB 11.8 is maintained LTS; confirm OS/package and Galera compatibility before changing.
+mariadb_server_version: '11.8'
+mariadb_repo_os: "{{ 'ubuntu' if ansible_distribution == 'Ubuntu' else 'debian' }}"
+mariadb_repo_codename: "{{ ansible_distribution_release }}"
+mariadb_package_names: [mariadb-server, galera-4, mariadb-backup, socat, python3-pymysql]
+mariadb_data_dir: /var/lib/mysql
+mariadb_config_path: /etc/mysql/mariadb.conf.d/60-galera.cnf
+mariadb_service_name: mariadb
+mariadb_service_enabled: true
+# Leave stopped until the operator follows the documented bootstrap/join sequence.
+mariadb_allow_existing_installation: false
+mariadb_datadir_reviewed: false
+mariadb_manage_ufw: false
+mariadb_galera_node_addresses:
+  DB01: 10.40.20.11
+  DB02: 10.40.20.12
+  DB03: 10.40.20.13
+mariadb_node_address: "{{ mariadb_galera_node_addresses[inventory_hostname] }}"
+mariadb_cluster_address: "{{ mariadb_galera_node_addresses.values() | join(',') }}"
+mariadb_cluster_name: ha_cluster
+mariadb_sst_method: mariabackup
+mariadb_allowed_client_sources:
+  - 10.40.20.21/32 # MAXSCALE01 database NIC
+  - 10.40.20.22/32 # MAXSCALE02 database NIC
+  - 10.40.20.11/32 # DB01 database NIC, validation client
+  - 10.40.20.12/32 # DB02 database NIC, validation client
+  - 10.40.20.13/32 # DB03 database NIC, validation client
+  - 10.40.10.31/32 # BACKUP01 management NIC
+  - 10.40.10.41/32 # MONITOR01 management NIC
+mariadb_galera_peer_addresses: "{{ mariadb_galera_node_addresses.values() | list }}"
+mariadb_admin_username: ha_admin
+mariadb_admin_host: '10.40.10.%'
+mariadb_app_username: ha_app
+mariadb_backup_username: ha_backup
+mariadb_sst_username: ha_sst
+mariadb_monitor_username: ha_monitor
+mariadb_app_host: '10.40.20.%'
+mariadb_backup_host: '10.40.10.31'
+mariadb_monitor_hosts:
+  - '10.40.10.41'
+  - '10.40.20.11'
+  - '10.40.20.12'
+  - '10.40.20.13'
+# Passwords are loaded from an Ansible Vault file. Keep real values out of Git.
+mariadb_admin_password: "{{ vault_mariadb_admin_password }}"
+mariadb_app_password: "{{ vault_mariadb_app_password }}"
+mariadb_backup_password: "{{ vault_mariadb_backup_password }}"
+mariadb_sst_password: "{{ vault_mariadb_sst_password }}"
+mariadb_monitor_password: "{{ vault_mariadb_monitor_password }}"

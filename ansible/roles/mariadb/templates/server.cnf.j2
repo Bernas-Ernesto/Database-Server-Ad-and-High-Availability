@@ -1,0 +1,14 @@
+# Managed by Ansible. Cluster traffic binds only to the database NIC.
+[mariadb]
+wsrep_on=ON
+wsrep_provider={{ mariadb_wsrep_provider_path }}
+wsrep_cluster_name={{ mariadb_cluster_name }}
+wsrep_cluster_address="gcomm://{{ mariadb_cluster_address }}"
+wsrep_node_address={{ mariadb_node_address }}
+wsrep_node_name={{ inventory_hostname }}
+wsrep_sst_method={{ mariadb_sst_method }}
+wsrep_sst_auth={{ mariadb_sst_username }}:{{ mariadb_sst_password }}
+bind-address={{ mariadb_node_address }}
+binlog_format=ROW
+default_storage_engine=InnoDB
+innodb_autoinc_lock_mode=2

@@ -1,0 +1,8 @@
+---
+# Copy to vault.yml, replace every placeholder with a unique random secret,
+# then encrypt it with: ansible-vault encrypt vault.yml
+vault_mariadb_admin_password: REPLACE_WITH_RANDOM_SECRET
+vault_mariadb_app_password: REPLACE_WITH_RANDOM_SECRET
+vault_mariadb_backup_password: REPLACE_WITH_RANDOM_SECRET
+vault_mariadb_sst_password: REPLACE_WITH_RANDOM_SECRET
+vault_mariadb_monitor_password: REPLACE_WITH_RANDOM_SECRET

@@ -1,0 +1,59 @@
+---
+- name: Require approved source addresses before adding firewall rules
+  ansible.builtin.assert:
+    that:
+      - mariadb_allowed_client_sources | length > 0
+      - mariadb_galera_peer_addresses | length == 3
+      - ansible_os_family == 'Debian'
+    fail_msg: UFW rules need approved client addresses and exactly three Galera peers.
+
+- name: Install UFW if rule management is enabled
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+
+- name: Allow Galera TCP replication from cluster members
+  community.general.ufw:
+    rule: allow
+    direction: in
+    from_ip: "{{ item }}"
+    port: '4567'
+    proto: tcp
+  loop: "{{ mariadb_galera_peer_addresses }}"
+
+- name: Allow Galera UDP replication from cluster members
+  community.general.ufw:
+    rule: allow
+    direction: in
+    from_ip: "{{ item }}"
+    port: '4567'
+    proto: udp
+  loop: "{{ mariadb_galera_peer_addresses }}"
+
+- name: Allow IST from cluster members
+  community.general.ufw:
+    rule: allow
+    direction: in
+    from_ip: "{{ item }}"
+    port: '4568'
+    proto: tcp
+  loop: "{{ mariadb_galera_peer_addresses }}"
+
+- name: Allow SST from cluster members
+  community.general.ufw:
+    rule: allow
+    direction: in
+    from_ip: "{{ item }}"
+    port: '4444'
+    proto: tcp
+  loop: "{{ mariadb_galera_peer_addresses }}"
+
+- name: Allow MariaDB client connections only from configured hosts
+  community.general.ufw:
+    rule: allow
+    direction: in
+    from_ip: "{{ item }}"
+    port: '3306'
+    proto: tcp
+  loop: "{{ mariadb_allowed_client_sources }}"
+# UFW remains disabled; review existing SSH/host policy before enabling it.
