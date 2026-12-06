@@ -1,0 +1,30 @@
+---
+- name: Explicit first-time Galera bootstrap
+  hosts: DB01
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Require explicit confirmation of the initial bootstrap target and empty cluster history
+      ansible.builtin.assert:
+        that:
+          - confirm_initial_cluster_bootstrap | default('') == 'DB01'
+          - confirm_no_existing_cluster_data | default(false) | bool
+        fail_msg: >-
+          Refusing bootstrap. Confirm DB01 is the intended initial node and that
+          no existing cluster data is being replaced, then pass both required vars.
+
+    - name: Check that MariaDB is stopped before first bootstrap
+      ansible.builtin.command: systemctl is-active mariadb
+      register: mariadb_bootstrap_service_state
+      changed_when: false
+      failed_when: false
+
+    - name: Require a stopped MariaDB service
+      ansible.builtin.assert:
+        that:
+          - mariadb_bootstrap_service_state.rc != 0
+        fail_msg: Stop MariaDB before running the one-time bootstrap.
+
+    - name: Bootstrap the first cluster node
+      ansible.builtin.command: galera_new_cluster
+      changed_when: true

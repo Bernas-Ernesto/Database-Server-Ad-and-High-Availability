@@ -1,0 +1,9 @@
+---
+- name: Configure shared database users on the seeded Primary node
+  hosts: DB01
+  become: true
+  tasks:
+    - name: Configure database accounts after the cluster is healthy
+      ansible.builtin.import_role:
+        name: mariadb
+        tasks_from: accounts.yml

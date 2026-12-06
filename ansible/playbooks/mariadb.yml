@@ -1,0 +1,7 @@
+---
+- name: Install and configure MariaDB Galera packages on database nodes
+  hosts: database
+  become: true
+  roles:
+    - mariadb
+# This playbook deliberately leaves the service stopped; it never bootstraps a cluster.
