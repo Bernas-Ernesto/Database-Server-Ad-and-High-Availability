@@ -1,0 +1,12 @@
+---
+project_name: MariaDB-HA
+# Select the distribution and package names after the OS image is chosen.
+ansible_user: "{{ lookup('env', 'ANSIBLE_USER') | default('CHANGE_ME', true) }}"
+ansible_become: true
+timezone: Asia/Singapore
+ntp_servers:
+  - pool.ntp.org
+# Security baseline is intentionally conservative and configurable.
+common_packages: []
+firewall_backend: nftables
+firewall_manage: false

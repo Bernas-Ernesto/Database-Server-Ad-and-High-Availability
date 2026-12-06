@@ -1,0 +1,24 @@
+---
+# Copy/adapt into all.yml or another loaded group_vars file for the site.
+vlan_ids:
+  management: 10
+  database: 20
+  application: 30
+  services: 40
+subnets:
+  management: 10.40.10.0/24
+  database: 10.40.20.0/24
+  application: 10.40.30.0/24
+  services: 10.40.40.0/24
+default_gateways:
+  management: CHANGE_ME
+  database: CHANGE_ME
+  application: CHANGE_ME
+  services: CHANGE_ME
+dns_servers: [CHANGE_ME]
+network_interfaces:
+  management: CHANGE_ME
+  database: CHANGE_ME
+  application: CHANGE_ME
+  services: CHANGE_ME
+maxscale_vip: CHANGE_ME

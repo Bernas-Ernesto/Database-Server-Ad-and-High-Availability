@@ -1,0 +1,13 @@
+---
+- name: Set system timezone
+  community.general.timezone:
+    name: "{{ timezone }}"
+- name: Ensure time synchronization package is present
+  ansible.builtin.package:
+    name: chrony
+    state: present
+- name: Enable time synchronization service
+  ansible.builtin.service:
+    name: chronyd
+    enabled: true
+    state: started

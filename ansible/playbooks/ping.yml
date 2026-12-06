@@ -1,0 +1,7 @@
+---
+- name: Check Ansible connectivity
+  hosts: all_servers
+  gather_facts: false
+  tasks:
+    - name: Ping managed hosts
+      ansible.builtin.ping:

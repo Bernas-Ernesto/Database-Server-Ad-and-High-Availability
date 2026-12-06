@@ -1,0 +1,24 @@
+[database]
+DB01 ansible_host=10.40.10.11
+DB02 ansible_host=10.40.10.12
+DB03 ansible_host=10.40.10.13
+
+[proxy]
+MAXSCALE01 ansible_host=10.40.10.21
+MAXSCALE02 ansible_host=10.40.10.22
+
+[backup]
+BACKUP01 ansible_host=10.40.10.31
+
+[monitoring]
+MONITOR01 ansible_host=10.40.10.41
+
+[all_servers:children]
+database
+proxy
+backup
+monitoring
+
+[all_servers:vars]
+ansible_user=CHANGE_ME
+ansible_become=true

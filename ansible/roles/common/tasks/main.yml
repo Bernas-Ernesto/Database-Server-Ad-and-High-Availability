@@ -1,0 +1,16 @@
+---
+- name: Configure hostname
+  ansible.builtin.import_tasks: hostname.yml
+  when: common_manage_hostname
+- name: Configure time synchronization
+  ansible.builtin.import_tasks: time.yml
+  when: common_manage_time
+- name: Manage packages
+  ansible.builtin.import_tasks: packages.yml
+  when: common_manage_packages
+- name: Apply basic security settings
+  ansible.builtin.import_tasks: security.yml
+  when: common_manage_security
+- name: Prepare firewall
+  ansible.builtin.import_tasks: firewall.yml
+  when: common_prepare_firewall

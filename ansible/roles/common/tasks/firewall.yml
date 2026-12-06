@@ -1,0 +1,5 @@
+---
+- name: Ensure firewall package is installed when explicitly enabled
+  ansible.builtin.package:
+    name: "{{ firewall_backend }}"
+    state: present

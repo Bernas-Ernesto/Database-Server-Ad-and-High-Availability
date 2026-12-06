@@ -1,0 +1,6 @@
+---
+- name: Apply common infrastructure configuration
+  hosts: all_servers
+  become: true
+  roles:
+    - common

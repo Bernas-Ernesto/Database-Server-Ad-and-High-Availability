@@ -1,0 +1,9 @@
+---
+common_manage_hostname: true
+common_manage_time: false
+common_manage_packages: false
+common_manage_security: false
+common_prepare_firewall: false
+common_packages: []
+ntp_servers: [pool.ntp.org]
+timezone: Asia/Singapore

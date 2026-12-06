@@ -1,0 +1,6 @@
+---
+- name: Ensure SSH daemon is enabled
+  ansible.builtin.service:
+    name: sshd
+    enabled: true
+    state: started

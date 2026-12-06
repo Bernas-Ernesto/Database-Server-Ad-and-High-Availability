@@ -1,0 +1,6 @@
+---
+- name: Install configured common packages
+  ansible.builtin.package:
+    name: "{{ common_packages }}"
+    state: present
+  when: common_packages | length > 0
