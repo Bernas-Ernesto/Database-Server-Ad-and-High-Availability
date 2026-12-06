@@ -1,9 +1,10 @@
 ---
 # Planning inputs only; these values are not used to provision VMs.
+# Constrained laptop lab profile for DB01-DB03; use dynamically allocated disks.
 vm_specs:
-  DB01: { vcpu: 4, memory_gb: 8, disk_gb: 100 }
-  DB02: { vcpu: 4, memory_gb: 8, disk_gb: 100 }
-  DB03: { vcpu: 4, memory_gb: 8, disk_gb: 100 }
+  DB01: { vcpu: 1, memory_gb: 1, disk_gb: 10 }
+  DB02: { vcpu: 1, memory_gb: 1, disk_gb: 10 }
+  DB03: { vcpu: 1, memory_gb: 1, disk_gb: 10 }
   MAXSCALE01: { vcpu: 2, memory_gb: 4, disk_gb: 30 }
   MAXSCALE02: { vcpu: 2, memory_gb: 4, disk_gb: 30 }
   BACKUP01: { vcpu: 2, memory_gb: 4, disk_gb: 500 }
